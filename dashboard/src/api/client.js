@@ -17,6 +17,16 @@ export async function submitReport(payload) {
   return res.json();
 }
 
+export async function registerPlot(payload) {
+  const res = await fetch(`${API_BASE}/plots`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Plot registration failed: ${res.status}`);
+  return res.json();
+}
+
 export async function triggerNightlyLocal() {
   const res = await fetch(`${API_BASE}/run-nightly`, { method: "POST" });
   if (!res.ok) throw new Error(`Nightly run failed: ${res.status}`);

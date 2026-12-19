@@ -5,6 +5,7 @@ import RiskMap from "./components/RiskMap";
 import AlertsTable from "./components/AlertsTable";
 import ReportsPanel from "./components/ReportsPanel";
 import PhoneSimulator from "./components/PhoneSimulator";
+import RegisterPlotPanel from "./components/RegisterPlotPanel";
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -50,7 +51,7 @@ export default function App() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {["overview", "alerts", "reports", "phone"].map((t) => (
+            {["overview", "alerts", "reports", "register", "phone"].map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
@@ -60,7 +61,7 @@ export default function App() {
                     : "bg-slate-800 text-slate-200 hover:bg-slate-700"
                 }`}
               >
-                {t === "phone" ? "Phone Simulator" : t}
+                {t === "phone" ? "Phone Simulator" : t === "register" ? "Register Plot" : t}
               </button>
             ))}
             <button
@@ -89,6 +90,28 @@ export default function App() {
 
         {data && tab === "overview" && (
           <div className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                <div className="text-xs text-slate-500">Registered Plots</div>
+                <div className="text-2xl font-bold">{data.plots?.length || 0}</div>
+              </div>
+              <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                <div className="text-xs text-slate-500">High Frost Plots</div>
+                <div className="text-2xl font-bold text-red-600">
+                  {(data.plots || []).filter((p) => p.latest_alert?.frost_tier === "High").length}
+                </div>
+              </div>
+              <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                <div className="text-xs text-slate-500">Heavy / Extreme Rain</div>
+                <div className="text-2xl font-bold text-amber-600">
+                  {(data.plots || []).filter((p) => ["heavy", "extreme"].includes(p.latest_alert?.rain_tier)).length}
+                </div>
+              </div>
+              <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                <div className="text-xs text-slate-500">Farmer Reports</div>
+                <div className="text-2xl font-bold text-emerald-700">{data.reports?.length || 0}</div>
+              </div>
+            </div>
             <RiskMap plots={data.plots} />
             <AlertsTable
               alerts={data.alerts}
@@ -117,6 +140,10 @@ export default function App() {
             calibrations={data.calibrations}
             onSubmitted={load}
           />
+        )}
+
+        {data && tab === "register" && (
+          <RegisterPlotPanel onRegistered={load} />
         )}
 
         {data && tab === "phone" && (
