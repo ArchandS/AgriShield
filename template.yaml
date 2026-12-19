@@ -1,0 +1,359 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  AgriShield - Proactive plot-level frost & rain risk advisory system for Tamil Nadu hill farmers.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+  DryRun:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+  EnableRealDelivery:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  BedrockModelId:
+    Type: String
+    Default: anthropic.claude-3-haiku-20240307-v1:0
+  BedrockMaxTokens:
+    Type: Number
+    Default: 180
+
+Globals:
+  Function:
+    Runtime: python3.11
+    Timeout: 30
+    MemorySize: 256
+    CodeUri: .
+    Environment:
+      Variables:
+        MODE: aws
+        DRY_RUN: !Ref DryRun
+        ENABLE_REAL_DELIVERY: !Ref EnableRealDelivery
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        BEDROCK_MAX_TOKENS: !Ref BedrockMaxTokens
+        DYNAMO_PREFIX: !Sub "agrishield_${EnvironmentName}_"
+        S3_BUCKET: !Ref ArtifactsBucket
+
+Resources:
+  # --- S3 Bucket (Private) ---
+  ArtifactsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "agrishield-artifacts-${EnvironmentName}-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # --- DynamoDB Tables (On-Demand) ---
+  FarmersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "agrishield_${EnvironmentName}_Farmers"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: farmer_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: farmer_id
+          KeyType: HASH
+
+  PlotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "agrishield_${EnvironmentName}_Plots"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: plot_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: plot_id
+          KeyType: HASH
+
+  CropRulesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "agrishield_${EnvironmentName}_CropRules"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: crop
+          AttributeType: S
+        - AttributeName: stage
+          AttributeType: S
+      KeySchema:
+        - AttributeName: crop
+          KeyType: HASH
+        - AttributeName: stage
+          KeyType: RANGE
+
+  AlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "agrishield_${EnvironmentName}_Alerts"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: alert_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: alert_id
+          KeyType: HASH
+
+  ReportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "agrishield_${EnvironmentName}_Reports"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: report_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: report_id
+          KeyType: HASH
+
+  VillageCalibrationTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "agrishield_${EnvironmentName}_VillageCalibration"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: village
+          AttributeType: S
+      KeySchema:
+        - AttributeName: village
+          KeyType: HASH
+
+  # --- API Gateway ---
+  AgriShieldApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: !Ref EnvironmentName
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type'"
+        AllowOrigin: "'*'"
+
+  # --- Lambda Functions (Least Privilege) ---
+  FetchForecastFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/lambdas/fetch_forecast.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PlotsTable
+        - S3CrudPolicy:
+            BucketName: !Ref ArtifactsBucket
+
+  AssessRiskFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/lambdas/assess_risk.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref CropRulesTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref VillageCalibrationTable
+
+  GenerateMessageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/lambdas/generate_message.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref CropRulesTable
+        - S3CrudPolicy:
+            BucketName: !Ref ArtifactsBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:ListFoundationModels
+                - bedrock:InvokeModel
+                - translate:TranslateText
+                - polly:DescribeVoices
+                - polly:SynthesizeSpeech
+              Resource: "*"
+
+  DeliverAlertFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/lambdas/deliver_alert.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref FarmersTable
+        - DynamoDBWritePolicy:
+            TableName: !Ref AlertsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: "*"
+
+  RegisterPlotFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/lambdas/register_plot.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref FarmersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PlotsTable
+      Events:
+        PostPlots:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AgriShieldApi
+            Path: /plots
+            Method: post
+
+  SubmitReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/lambdas/submit_report.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PlotsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref AlertsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ReportsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref VillageCalibrationTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:ListFoundationModels
+                - bedrock:InvokeModel
+              Resource: "*"
+      Events:
+        PostReports:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AgriShieldApi
+            Path: /reports
+            Method: post
+
+  GetDashboardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/lambdas/get_dashboard.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PlotsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref AlertsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ReportsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref VillageCalibrationTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref CropRulesTable
+      Events:
+        GetDashboard:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AgriShieldApi
+            Path: /dashboard
+            Method: get
+
+  # --- Step Functions Nightly Workflow ---
+  NightlyAdvisoryStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub "agrishield-nightly-${EnvironmentName}"
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref FetchForecastFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref AssessRiskFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref GenerateMessageFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref DeliverAlertFunction
+      Events:
+        NightlySchedule16IST:
+          Type: Schedule
+          Properties:
+            Description: Run nightly weather advisory at 16:00 IST (10:30 UTC)
+            Schedule: cron(30 10 * * ? *)
+            Enabled: true
+      Definition:
+        Comment: AgriShield Nightly Plot Advisory Pipeline
+        StartAt: ListPlots
+        States:
+          ListPlots:
+            Type: Task
+            Resource: !GetAtt FetchForecastFunction.Arn
+            Retry:
+              - ErrorEquals: ["States.TaskFailed"]
+                IntervalSeconds: 2
+                MaxAttempts: 2
+                BackoffRate: 2.0
+            Next: ProcessPlots
+          ProcessPlots:
+            Type: Map
+            ItemsPath: "$.plots"
+            MaxConcurrency: 5
+            ItemSelector:
+              plot.$: "$$.Map.Item.Value"
+            Iterator:
+              StartAt: FetchPlotForecast
+              States:
+                FetchPlotForecast:
+                  Type: Task
+                  Resource: !GetAtt FetchForecastFunction.Arn
+                  Retry:
+                    - ErrorEquals: ["States.TaskFailed"]
+                      IntervalSeconds: 2
+                      MaxAttempts: 2
+                      BackoffRate: 2.0
+                  Catch:
+                    - ErrorEquals: ["States.ALL"]
+                      Next: PlotFailedFallback
+                  Next: AssessRisk
+                AssessRisk:
+                  Type: Task
+                  Resource: !GetAtt AssessRiskFunction.Arn
+                  Catch:
+                    - ErrorEquals: ["States.ALL"]
+                      Next: PlotFailedFallback
+                  Next: GenerateMessage
+                GenerateMessage:
+                  Type: Task
+                  Resource: !GetAtt GenerateMessageFunction.Arn
+                  Retry:
+                    - ErrorEquals: ["States.TaskFailed"]
+                      IntervalSeconds: 2
+                      MaxAttempts: 2
+                      BackoffRate: 2.0
+                  Catch:
+                    - ErrorEquals: ["States.ALL"]
+                      Next: PlotFailedFallback
+                  Next: DeliverAlert
+                DeliverAlert:
+                  Type: Task
+                  Resource: !GetAtt DeliverAlertFunction.Arn
+                  Catch:
+                    - ErrorEquals: ["States.ALL"]
+                      Next: PlotFailedFallback
+                  End: true
+                PlotFailedFallback:
+                  Type: Pass
+                  Result:
+                    status: PLOT_PIPELINE_FAILED
+                  End: true
+            End: true
+
+Outputs:
+  ApiBaseUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${AgriShieldApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}"
+  ArtifactsBucketName:
+    Description: Private S3 bucket for cached forecasts and audio
+    Value: !Ref ArtifactsBucket
+  StateMachineArn:
+    Description: Step Functions Nightly State Machine ARN
+    Value: !Ref NightlyAdvisoryStateMachine
