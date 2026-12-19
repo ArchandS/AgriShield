@@ -1,0 +1,144 @@
+{
+  "_meta": {
+    "disclaimer": "PLACEHOLDER AGRONOMY THRESHOLDS FOR DEMO ONLY. Must be verified by TNAU / Nilgiris horticulture officers before operational use.",
+    "verified": false
+  },
+  "rules": [
+    {
+      "crop": "tomato",
+      "stage": "seedling",
+      "frost_threshold_c": 4.0,
+      "rain_sensitivity": "high",
+      "frost_actions": {
+        "high": "Cover tomato seedlings with polythene sheets or dry straw before sunset; light smoke pots on upwind edge if calm.",
+        "medium": "Keep polythene or gunny covers ready and inspect low-lying nursery beds at dusk."
+      },
+      "rain_actions": {
+        "light": "Delay foliar spraying until leaves dry.",
+        "heavy": "Clear field drainage channels immediately and delay pesticide spraying.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - TNAU Nilgiris Horticulture Guide (unverified draft)",
+      "verified": false
+    },
+    {
+      "crop": "tomato",
+      "stage": "flowering",
+      "frost_threshold_c": 3.0,
+      "rain_sensitivity": "high",
+      "frost_actions": {
+        "high": "Irrigate lightly at dusk if soil is dry and cover tender rows with shade net or straw.",
+        "medium": "Monitor night temperature and avoid late-evening overhead watering."
+      },
+      "rain_actions": {
+        "light": "Hold fungicide spraying until rain passes.",
+        "heavy": "Open bund outlets to drain standing water and stake tall plants.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - TNAU Nilgiris Horticulture Guide (unverified draft)",
+      "verified": false
+    },
+    {
+      "crop": "potato",
+      "stage": "vegetative",
+      "frost_threshold_c": 2.0,
+      "rain_sensitivity": "medium",
+      "frost_actions": {
+        "high": "Earth up soil around stems and cover young potato foliage with dry mulch before nightfall.",
+        "medium": "Check low-pocket ridges at dusk and prepare straw mulch."
+      },
+      "rain_actions": {
+        "light": "Delay blight spraying until foliage dries.",
+        "heavy": "Clear ridge furrows to prevent tuber rot and delay all spraying.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - CPRS Muthorai / Nilgiris Potato Notes (unverified draft)",
+      "verified": false
+    },
+    {
+      "crop": "potato",
+      "stage": "harvest",
+      "frost_threshold_c": 1.0,
+      "rain_sensitivity": "high",
+      "frost_actions": {
+        "high": "Cover exposed harvested tubers with gunny sacks or move them indoors before midnight.",
+        "medium": "Avoid leaving dug tubers uncovered overnight."
+      },
+      "rain_actions": {
+        "light": "Pause digging and cover dug heaps with tarpaulin.",
+        "heavy": "Halt harvest, cover stored sacks, and clear trench outlets.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - CPRS Muthorai / Nilgiris Potato Notes (unverified draft)",
+      "verified": false
+    },
+    {
+      "crop": "carrot",
+      "stage": "seedling",
+      "frost_threshold_c": 3.0,
+      "rain_sensitivity": "high",
+      "frost_actions": {
+        "high": "Cover raised carrot beds with dry bracken or shade cloth before sunset.",
+        "medium": "Inspect valley-bottom beds and keep mulch ready."
+      },
+      "rain_actions": {
+        "light": "Check bed edges for washout and delay top-dressing.",
+        "heavy": "Clear cross-drains along slopes to prevent seedling washout.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - Nilgiris Vegetable Advisory Draft (unverified)",
+      "verified": false
+    },
+    {
+      "crop": "tea",
+      "stage": "vegetative",
+      "frost_threshold_c": 1.5,
+      "rain_sensitivity": "low",
+      "frost_actions": {
+        "high": "Leave shade-tree canopy intact in frost pockets and avoid evening pruning.",
+        "medium": "Skip plucking in frost-prone hollows until morning sun warms leaves."
+      },
+      "rain_actions": {
+        "light": "Normal field work; postpone foliar inputs during rain.",
+        "heavy": "Clear contour drains and avoid steep plucking paths.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - UPASI Tea Research Notes (unverified draft)",
+      "verified": false
+    },
+    {
+      "crop": "cabbage",
+      "stage": "vegetative",
+      "frost_threshold_c": 1.0,
+      "rain_sensitivity": "medium",
+      "frost_actions": {
+        "high": "Apply light furrow irrigation before dusk and cover young heads with dry leaves.",
+        "medium": "Monitor low-lying plots after midnight."
+      },
+      "rain_actions": {
+        "light": "Delay spraying until rain stops.",
+        "heavy": "Clear drainage furrows to avoid waterlogging at root zone.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - Nilgiris Vegetable Advisory Draft (unverified)",
+      "verified": false
+    },
+    {
+      "crop": "beans",
+      "stage": "flowering",
+      "frost_threshold_c": 3.5,
+      "rain_sensitivity": "high",
+      "frost_actions": {
+        "high": "Cover bush bean rows with straw or polythene before dusk; avoid evening irrigation on cold nights.",
+        "medium": "Keep row covers handy in sheltered hollows."
+      },
+      "rain_actions": {
+        "light": "Delay pod-borer spraying until leaves dry.",
+        "heavy": "Open perimeter drains and check trellis stakes.",
+        "extreme": "Move people, livestock and tools to high ground; avoid steep slopes and report damage to your officer."
+      },
+      "source": "PLACEHOLDER - Nilgiris Vegetable Advisory Draft (unverified)",
+      "verified": false
+    }
+  ]
+}

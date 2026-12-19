@@ -1,0 +1,12 @@
+farmer_id,farmer_name,phone_simulated,village,plot_id,plot_name,lat,lon,crop,stage,cold_pocket,low_lying,slope_deg,elevation_m,grid_elevation_m,is_simulated
+F001,Murugan S. (Simulated),+919000000101,Ooty,P001,Valley Bottom Nursery,11.4085,76.6932,tomato,seedling,True,True,4.0,2470.0,2160.0,True
+F001,Murugan S. (Simulated),+919000000101,Ooty,P002,Upper Ridge Plot,11.414,76.698,tomato,seedling,False,False,10.0,2080.0,2160.0,True
+F002,Lakshmi R. (Simulated),+919000000102,Ooty,P003,Muthorai Hollow,11.396,76.682,potato,vegetative,True,True,5.0,2380.0,2160.0,True
+F003,Selvam K. (Simulated),+919000000103,Coonoor,P004,Wellington Terrace,11.353,76.7959,tea,vegetative,False,False,22.0,1890.0,1820.0,True
+F004,Kavitha M. (Simulated),+919000000104,Coonoor,P005,Runnymede Slope,11.348,76.789,carrot,seedling,True,False,18.0,1950.0,1820.0,True
+F005,Arjun P. (Simulated),+919000000105,Kotagiri,P006,Naduhatty Ridge,11.4216,76.8617,cabbage,vegetative,False,True,7.0,1840.0,1780.0,True
+F006,Meena V. (Simulated),+919000000106,Kotagiri,P007,Longwood Edge,11.429,76.869,beans,flowering,True,False,16.0,1980.0,1780.0,True
+F007,Rajan T. (Simulated),+919000000107,Kodaikanal,P008,Vilpatti Basin,10.251,77.492,potato,harvest,True,True,6.0,2190.0,2050.0,True
+F008,Anitha D. (Simulated),+919000000108,Kodaikanal,P009,Poombarai Terrace,10.249,77.407,carrot,seedling,False,False,19.0,2120.0,2050.0,True
+F009,Suresh N. (Simulated),+919000000109,Valparai,P010,Sholayar Steep Estate,10.327,76.9554,tea,vegetative,False,False,28.0,1240.0,1190.0,True
+F010,Priya G. (Simulated),+919000000110,Valparai,P011,Nadumalai Lowland,10.331,76.962,tomato,flowering,False,True,3.0,1160.0,1190.0,True
