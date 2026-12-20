@@ -35,7 +35,12 @@ class RuntimeSettings:
     sns_sender_id: str = os.getenv("SNS_SENDER_ID", "AGRISHLD")
     connect_instance_id: str = os.getenv("CONNECT_INSTANCE_ID", "")
     connect_contact_flow_id: str = os.getenv("CONNECT_CONTACT_FLOW_ID", "")
-    local_data_dir: Path = Path(os.getenv("LOCAL_DATA_DIR", "./local_state"))
+    local_data_dir: Path = Path(
+        os.getenv(
+            "LOCAL_DATA_DIR",
+            "/tmp/agrishield_state" if os.getenv("AWS_LAMBDA_FUNCTION_NAME") else "./local_state",
+        )
+    )
 
 
 def get_settings(mode_override: Optional[str] = None) -> RuntimeSettings:

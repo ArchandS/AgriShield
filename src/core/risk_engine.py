@@ -241,6 +241,7 @@ def assess_plot(
         forecast_min_c + elev_corr_c + cold_pocket_corr_c + applied_cal, 2
     )
     frost_threshold_c = float(rule["frost_threshold_c"])
+    humidity_pct = float(coldest.get("relative_humidity_2m", 75.0) or 75.0)
 
     if adjusted_min_c <= frost_threshold_c:
         frost_tier = "High"
@@ -249,10 +250,67 @@ def assess_plot(
     else:
         frost_tier = "Low"
 
+    # Transparent 0-100 frost risk score (heuristic, NOT a calibrated probability)
+    temp_margin = frost_threshold_c - adjusted_min_c
+    base_score = 45.0 + temp_margin * 14.0
+    if humidity_pct >= 85.0:
+        base_score += 8.0
+    if wind_kmh <= FROST_CONFIG.calm_wind_max_kmh:
+        base_score += 7.0
+    if bool(plot.get("cold_pocket", False)) and cold_pocket_corr_c < 0:
+        base_score += 10.0
+    risk_score = int(max(5, min(98, round(base_score))))
+
+    if risk_score >= 80 or adjusted_min_c <= frost_threshold_c - 1.5:
+        risk_category = "CRITICAL"
+    elif risk_score >= 60 or frost_tier == "High":
+        risk_category = "HIGH"
+    elif risk_score >= 35 or frost_tier == "Medium":
+        risk_category = "MODERATE"
+    else:
+        risk_category = "LOW"
+
+    contributing_factors = [
+        {
+            "factor": "Forecast minimum temperature",
+            "value": f"{forecast_min_c:.1f}°C (adjusted {adjusted_min_c:.1f}°C)",
+            "impact": "increases" if adjusted_min_c <= frost_threshold_c + 2.0 else "neutral",
+            "detail": f"Elevation offset {elev_corr_c:+.2f}°C from {plot_elev:.0f}m vs {grid_elev:.0f}m grid.",
+        },
+        {
+            "factor": "Relative humidity",
+            "value": f"{humidity_pct:.0f}%",
+            "impact": "increases" if humidity_pct >= 80 else "neutral",
+            "detail": "High overnight humidity near dew point increases frost/dew deposition risk."
+            if humidity_pct >= 80
+            else "Moderate humidity reduces heavy frost formation.",
+        },
+        {
+            "factor": "Wind speed & cloud cover",
+            "value": f"{wind_kmh:.1f} km/h, {cloud_pct:.0f}% cloud",
+            "impact": "increases"
+            if (wind_kmh <= FROST_CONFIG.calm_wind_max_kmh and cloud_pct <= FROST_CONFIG.clear_cloud_max_pct)
+            else "decreases",
+            "detail": cloud_wind_effect,
+        },
+        {
+            "factor": "Crop & growth stage",
+            "value": f"{crop} ({stage})",
+            "impact": "increases" if adjusted_min_c <= frost_threshold_c else "neutral",
+            "detail": f"Placeholder threshold {frost_threshold_c:.1f}°C ({rule.get('source', 'unverified')}).",
+        },
+    ]
+
     frost = {
         "tier": frost_tier,
+        "risk_category": risk_category,
+        "risk_score": risk_score,
         "adjusted_min_c": adjusted_min_c,
         "threshold_c": frost_threshold_c,
+        "humidity_pct": humidity_pct,
+        "wind_speed_kmh": wind_kmh,
+        "cloud_cover_pct": cloud_pct,
+        "contributing_factors": contributing_factors,
     }
 
     # --- RAIN ASSESSMENT ---

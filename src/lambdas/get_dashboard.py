@@ -37,6 +37,16 @@ def handler(event: Dict[str, Any], context: Any = None) -> Dict[str, Any]:
             }
         )
 
+    # Aggregate farmer feedback statistics
+    total_reports = len(reports)
+    hazard_confirmed = sum(1 for r in reports if r.get("event") in ("frost_hit", "waterlogging"))
+    no_damage_count = sum(1 for r in reports if r.get("event") == "no_damage")
+    submission_rate_pct = round((total_reports / len(alerts)) * 100, 1) if alerts else 0.0
+
+    # Latest forecast freshness from newest alert
+    newest_alert = alerts[0] if alerts else None
+    newest_conf = (newest_alert or {}).get("payload", {}).get("confidence", {})
+
     return api_response(
         200,
         {
@@ -46,6 +56,20 @@ def handler(event: Dict[str, Any], context: Any = None) -> Dict[str, Any]:
                 "simulated_data": any(p.get("is_simulated", True) for p in plots),
                 "unverified_agronomy": not agronomy_verified,
                 "decision_aid_disclaimer": "Decision aid, not a guaranteed forecast. Verify locally before high-stakes action.",
+            },
+            "forecast_status": {
+                "data_source": newest_conf.get("data_source", "unavailable"),
+                "last_updated": newest_conf.get("forecast_timestamp"),
+                "last_prediction": (newest_alert or {}).get("generated_at"),
+                "confidence": newest_conf.get("overall", "Low"),
+                "available": bool(newest_alert),
+            },
+            "feedback_stats": {
+                "total_alerts": len(alerts),
+                "total_reports": total_reports,
+                "hazard_confirmed": hazard_confirmed,
+                "no_damage": no_damage_count,
+                "submission_rate_pct": submission_rate_pct,
             },
             "plots": enriched_plots,
             "alerts": alerts,

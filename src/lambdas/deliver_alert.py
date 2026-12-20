@@ -17,6 +17,17 @@ def handler(event: Dict[str, Any], context: Any = None) -> Dict[str, Any]:
     farmer = storage.get_farmer(str(plot["farmer_id"])) or {}
     phone = str(farmer.get("phone_simulated", "+919000000000"))
 
+    # Duplicate notification guard: skip re-sending if same plot & tier already delivered today
+    prev = storage.get_latest_alert_for_plot(str(plot["plot_id"]))
+    same_day = bool(prev) and str(prev.get("generated_at", ""))[:10] == str(alert.get("generated_at", ""))[:10]
+    same_tier = bool(prev) and prev.get("frost_tier") == alert.get("frost_tier") and prev.get("rain_tier") == alert.get("rain_tier")
+    if same_day and same_tier and not event.get("force_deliver", False):
+        alert["delivery_status"] = "DEDUP_SKIPPED"
+        alert["delivery_channel"] = prev.get("delivery_channel", "simulator")
+        alert["payload"] = dict(alert.get("payload", {}))
+        alert["payload"]["voice_call_status"] = "DEDUP_SKIPPED"
+        return alert
+
     delivery = get_delivery_adapter(settings)
     res = delivery.send(phone=phone, alert=alert)
 

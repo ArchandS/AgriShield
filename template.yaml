@@ -37,6 +37,7 @@ Globals:
         BEDROCK_MAX_TOKENS: !Ref BedrockMaxTokens
         DYNAMO_PREFIX: !Sub "agrishield_${EnvironmentName}_"
         S3_BUCKET: !Ref ArtifactsBucket
+        LOCAL_DATA_DIR: /tmp/agrishield_state
 
 Resources:
   # --- S3 Bucket (Private) ---
