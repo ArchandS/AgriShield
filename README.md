@@ -78,7 +78,6 @@ aws stepfunctions start-execution --state-machine-arn <StateMachineArn> --input 
 See [docs/cost_estimate.md](docs/cost_estimate.md) for the full breakdown.
 - **With `DRY_RUN=true`**: **~$0.00 / night** (within AWS Free Tier for Lambda/DynamoDB/Step Functions).
 - **With `DRY_RUN=false` (Bedrock Haiku + Translate + Polly, cached in S3)**: **~$0.01 – $0.03 per nightly run** for 20 plots (excluding optional India DLT SMS/Connect).
-
 ---
 
 ## Teardown (Delete All AWS Resources)
