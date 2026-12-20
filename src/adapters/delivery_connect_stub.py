@@ -16,6 +16,13 @@ class ConnectVoiceStubAdapter:
     def place_voice_call(
         self, *, phone: str, alert: Dict[str, Any]
     ) -> Dict[str, str]:
+        if self.settings.mode == "local":
+            return {
+                "status": "SIMULATED_CALL_READY",
+                "channel": "connect_simulator",
+                "note": "Simulated interactive voice call ready in Phone Simulator (ta-IN speech).",
+            }
+
         if (
             self.settings.mode != "aws"
             or not self.settings.enable_real_delivery

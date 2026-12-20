@@ -1,0 +1,13 @@
+.venv/
+.git/
+.pytest_cache/
+__pycache__/
+dashboard/
+local_state/
+tests/
+scripts/
+docs/
+python src/
+*.md
+.env
+.env.example
